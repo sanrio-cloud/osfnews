@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSF News</title>
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f5f5f5;
+    }
+    header {
+        background: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .logo {
+        font-size: 24px;
+        font-weight: bold;
+        color: orange;
+    }
+    .menu-btn {
+        font-size: 28px;
+        cursor: pointer;
+    }
+    nav {
+        display: none;
+        background: #333;
+        position: absolute;
+        top: 50px;
+        right: 0;
+        width: 200px;
+    }
+    nav a {
+        display: block;
+        padding: 12px;
+        color: white;
+        text-decoration: none;
+    }
+    nav a:hover {
+        background: #555;
+    }
+    .content {
+        padding: 15px;
+    }
+    .upload-area {
+        display: none;
+        margin-top: 20px;
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+    }
+    .uploaded-content > div {
+        background: white;
+        padding: 15px;
+        margin-top: 10px;
+        border-radius: 8px;
+        box-shadow: 0px 0px 5px rgba(0,0,0,0.1);
+        position: relative;
+    }
+    .uploaded-content img {
+        max-width: 100%;
+        border-radius: 5px;
+    }
+    .delete-btn {
+        display: none;
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: red;
+        color: white;
+        border: none;
+        padding: 5px 8px;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+    .model-card {
+        border: 1px solid #ccc;
+        padding: 10px;
+        border-radius: 8px;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="logo">OSF News</div>
+    <div class="menu-btn" onclick="toggleMenu()">☰</div>
+</header>
+
+<nav id="menu">
+    <a href="#" onclick="pedirSenha()">Dono</a>
+</nav>
+
+<div class="content">
+    <h2>Últimas Notícias</h2>
+    <div class="uploaded-content" id="uploadedContent">
+        <p>Nenhum conteúdo publicado ainda.</p>
+    </div>
+
+    <div class="upload-area" id="uploadArea">
+        <h3>Publicar Conteúdo</h3>
+
+        <!-- IMAGEM -->
+        <p><b>Imagem:</b></p>
+        <input type="file" id="fileInput" accept="image/*"><br><br>
+        <button onclick="publicarImagem()">Publicar Imagem</button><br><br>
+
+        <!-- TEXTO -->
+        <p><b>Texto:</b></p>
+        <textarea id="textoInput" rows="3" placeholder="Escreva seu texto..."></textarea><br>
+        <button onclick="publicarTexto()">Publicar Texto</button><br><br>
+
+        <!-- LINK -->
+        <p><b>Link:</b></p>
+        <input type="text" id="linkTexto" placeholder="Texto do link">
+        <input type="text" id="linkURL" placeholder="URL do link"><br>
+        <button onclick="publicarLink()">Publicar Link</button><br><br>
+
+        <!-- MODELO -->
+        <p><b>Modelo (Card com título, imagem e descrição):</b></p>
+        <input type="text" id="modeloTitulo" placeholder="Título"><br>
+        <input type="file" id="modeloImagem" accept="image/*"><br>
+        <textarea id="modeloDescricao" rows="3" placeholder="Descrição"></textarea><br>
+        <button onclick="publicarModelo()">Publicar Modelo</button>
+    </div>
+</div>
+
+<script>
+let donoLogado = false;
+
+function toggleMenu() {
+    let menu = document.getElementById("menu");
+    menu.style.display = menu.style.display === "block" ? "none" : "block";
+}
+
+function pedirSenha() {
+    let senha = prompt("Digite a senha:");
+    if (senha === "0000") {
+        alert("Acesso permitido!");
+        donoLogado = true;
+        document.getElementById("uploadArea").style.display = "block";
+        mostrarConteudo();
+    } else {
+        alert("Senha incorreta!");
+    }
+}
+
+function salvarConteudo(conteudo) {
+    let lista = JSON.parse(localStorage.getItem("osfConteudo")) || [];
+    lista.push(conteudo);
+    localStorage.setItem("osfConteudo", JSON.stringify(lista));
+    mostrarConteudo();
+}
+
+function excluirConteudo(index) {
+    let lista = JSON.parse(localStorage.getItem("osfConteudo")) || [];
+    lista.splice(index, 1);
+    localStorage.setItem("osfConteudo", JSON.stringify(lista));
+    mostrarConteudo();
+}
+
+function mostrarConteudo() {
+    let lista = JSON.parse(localStorage.getItem("osfConteudo")) || [];
+    let contentArea = document.getElementById("uploadedContent");
+    contentArea.innerHTML = "";
+
+    if (lista.length === 0) {
+        contentArea.innerHTML = "<p>Nenhum conteúdo publicado ainda.</p>";
+        return;
+    }
+
+    lista.forEach((item, index) => {
+        let div = document.createElement("div");
+
+        if (item.tipo === "imagem") {
+            let img = document.createElement("img");
+            img.src = item.valor;
+            div.appendChild(img);
+        } 
+        else if (item.tipo === "texto") {
+            div.textContent = item.valor;
+        }
+        else if (item.tipo === "link") {
+            let a = document.createElement("a");
+            a.textContent = item.texto;
+            a.href = item.url;
+            a.target = "_blank";
+            div.appendChild(a);
+        }
+        else if (item.tipo === "modelo") {
+            let h3 = document.createElement("h3");
+            h3.textContent = item.titulo;
+
+            let img = document.createElement("img");
+            img.src = item.imagem;
+
+            let p = document.createElement("p");
+            p.textContent = item.descricao;
+
+            div.appendChild(h3);
+            div.appendChild(img);
+            div.appendChild(p);
+        }
+
+        if (donoLogado) {
+            let btn = document.createElement("button");
+            btn.textContent = "Excluir";
+            btn.classList.add("delete-btn");
+            btn.style.display = "block";
+            btn.onclick = () => excluirConteudo(index);
+            div.appendChild(btn);
+        }
+
+        contentArea.appendChild(div);
+    });
+}
+
+function publicarImagem() {
+    let fileInput = document.getElementById("fileInput");
+    if (fileInput.files.length > 0) {
+        let file = fileInput.files[0];
+        let reader = new FileReader();
+
+        reader.onload = function(e) {
+            salvarConteudo({ tipo: "imagem", valor: e.target.result });
+        }
+
+        reader.readAsDataURL(file);
+        fileInput.value = "";
+    } else {
+        alert("Escolha uma imagem primeiro!");
+    }
+}
+
+function publicarTexto() {
+    let texto = document.getElementById("textoInput").value.trim();
+    if (texto) {
+        salvarConteudo({ tipo: "texto", valor: texto });
+        document.getElementById("textoInput").value = "";
+    } else {
+        alert("Digite um texto!");
+    }
+}
+
+function publicarLink() {
+    let texto = document.getElementById("linkTexto").value.trim();
+    let url = document.getElementById("linkURL").value.trim();
+    if (texto && url) {
+        salvarConteudo({ tipo: "link", texto: texto, url: url });
+        document.getElementById("linkTexto").value = "";
+        document.getElementById("linkURL").value = "";
+    } else {
+        alert("Digite o texto e o link!");
+    }
+}
+
+function publicarModelo() {
+    let titulo = document.getElementById("modeloTitulo").value.trim();
+    let descricao = document.getElementById("modeloDescricao").value.trim();
+    let fileInput = document.getElementById("modeloImagem");
+
+    if (titulo && descricao && fileInput.files.length > 0) {
+        let file = fileInput.files[0];
+        let reader = new FileReader();
+
+        reader.onload = function(e) {
+            salvarConteudo({ tipo: "modelo", titulo: titulo, descricao: descricao, imagem: e.target.result });
+        }
+
+        reader.readAsDataURL(file);
+        document.getElementById("modeloTitulo").value = "";
+        document.getElementById("modeloDescricao").value = "";
+        fileInput.value = "";
+    } else {
+        alert("Preencha todos os campos do modelo!");
+    }
+}
+
+window.onload = mostrarConteudo;
+</script>
+
+</body>
+</html>
